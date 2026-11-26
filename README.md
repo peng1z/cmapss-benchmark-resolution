@@ -15,7 +15,7 @@ The study trains six inexpensive probe models under the standard C-MAPSS test co
 | `data/` | Download instructions and sha256 hashes for the NASA data |
 | `tests/` | Regression test for the test-window construction |
 
-The per-engine records and analysis outputs are archived on Zenodo: \[DOI to be added\].
+The per-engine records and analysis outputs are attached to the [v1.0 release](https://github.com/peng1z/cmapss-benchmark-resolution/releases/tag/v1.0).
 
 ## Setup
 
