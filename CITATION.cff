@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use this code or the per-engine records, please cite the paper and this repository."
+title: "How Precisely Does the Standard C-MAPSS Test Convention Distinguish Competing Methods? Code and per-engine records"
+authors:
+  - family-names: Zhang
+    given-names: Yihan
+    affiliation: Jiangsu Ocean University
+  - family-names: Zhang
+    given-names: Peng
+    affiliation: Northeastern University
+license: MIT
+date-released: 2026-11-26

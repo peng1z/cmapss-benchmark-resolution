@@ -1,0 +1,8 @@
+# Versions of the isolated container that produced the frozen probe records (Python 3.11.16).
+numpy==2.2.6
+pandas==2.3.2
+scikit-learn==1.7.1
+scipy==1.16.1
+torch==2.7.1
+matplotlib==3.10.5
+pytest

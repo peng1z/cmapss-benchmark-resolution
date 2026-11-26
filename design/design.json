@@ -1,0 +1,150 @@
+{
+  "schema_version": 1,
+  "run_id": "run-20260913-230959-e317a7",
+  "protocol": "../../ideate/payload/experiment_plan.md",
+  "claim": {
+    "statement": "On the NASA C-MAPSS benchmark family as distributed (FD001 to FD004), the official test convention of one last window prediction per test engine yields probe model rankings that are sensitive to single test engines, and its engine level minimum resolvable RMSE difference is quantified per subset; no claim is made about which model is best or about other prognostics datasets.",
+    "scope": "dataset",
+    "estimand": "Primary: per test engine leave one engine out ranking flip indicator for K=6 probe models, averaged over engines (a rate), per subset x protocol arm x metric convention (RMSE, PHM08 score), with engine level cluster bootstrap intervals. Secondary (descriptive, interval reported): engine bootstrap minimum resolvable difference of paired RMSE between adjacent ranked probes; Kendall tau between official and engine resampled rankings; top 1 retention; cross convention tau; cross split tau on 20 engine disjoint holdouts; A/A and permutation negative controls."
+  },
+  "outcomes": {
+    "primary": {
+      "metric": "flip",
+      "aggregator": "mean",
+      "direction": "higher means the official ranking is less reproducible; the rule is absolute, not between arms",
+      "practical_margin": {
+        "value": 0.05,
+        "basis": "pilot",
+        "justification": "A ranking that changes when any one of twenty test engines is dropped (rate 0.05) is not a reproducible instrument at the granularity the literature uses (sub cycle RMSE gaps between adjacent published methods; Ramasso and Saxena 2014, recent FD001 tables). The FD001 pilot (3 seeds, reference arm) measured the flip rate scale directly; see pilot_report. At n=100 engines a zero flip result bounds the rate below 0.036, so 0.05 is decidable in both directions on every subset.",
+        "pilot_report": "pilot/pilot_report.json",
+        "pilot_measured": {
+          "FD001|a0_ref|rmse": {
+            "flip_rate": 0.163,
+            "ci": [
+              0.11,
+              0.227
+            ]
+          },
+          "FD001|a0_ref|score": {
+            "flip_rate": 0.01,
+            "ci": [
+              0.0,
+              0.02
+            ]
+          },
+          "median_ci_width": 0.068,
+          "note": "margin 0.05 sits between the two conventions' intervals and is smaller than the observed spread 0.153; sizing recommends 151 units at the conservative SE, satisfied by every subset when pooled and by FD002/FD004 individually; FD001/FD003 (n=100) are reported with their own intervals"
+        }
+      }
+    },
+    "secondary": [
+      {
+        "name": "MRD_rmse",
+        "definition": "95 percent engine bootstrap CI half width of paired RMSE difference between adjacent ranked probes, per subset and arm; reported with the literature adjacent gap band 0.3 to 1.0 cycles",
+        "rule": "descriptive with interval; H1 supported if median half width >= 1.0 on >= 3 of 4 subsets"
+      },
+      {
+        "name": "tau_resample",
+        "definition": "Kendall tau between official ranking and ranking on each of 2000 engine bootstrap resamples, under RMSE and score",
+        "rule": "H2 supported if upper 95 percent endpoint of mean tau < 0.8 on FD001 and FD003"
+      },
+      {
+        "name": "top1_swap_rmse_vs_score",
+        "definition": "engine bootstrap probability that the top 1 probe under RMSE differs from the top 1 under score",
+        "rule": "H3 supported if lower endpoint > 0.10 on at least one subset"
+      },
+      {
+        "name": "tau_cross_split",
+        "definition": "Kendall tau between official test ranking and each of 20 engine disjoint holdout rankings (reference arm, seeded random truncation)",
+        "rule": "H4 supported if upper endpoint of the across split interval < 0.8 on at least one subset"
+      },
+      {
+        "name": "NC1_AA",
+        "definition": "two seeds of the same stochastic probe treated as different methods; paired RMSE difference interval must cover zero on every subset and twin top 1 swap rate must be consistent with 0.5",
+        "rule": "failure invalidates the ranking analyses"
+      },
+      {
+        "name": "NC2_permutation",
+        "definition": "true RUL permuted across test engines (200 permutations, fixed seed); tau between the real official ranking and permuted rankings must centre on zero",
+        "rule": "failure indicates structural bias in the ranking machinery"
+      }
+    ]
+  },
+  "design": {
+    "unit": "unit",
+    "rows_per_unit": "up to 2 metric conventions x 4 protocol arms x 5 seeds = 40 correlated rows per test engine; never treated as independent",
+    "seeds": 5,
+    "seed_column": "seed",
+    "n_units": 707,
+    "n_units_note": "official test engines: FD001 100, FD002 259, FD003 100, FD004 248 (measured from files; readme lists FD004 as 249)",
+    "datasets": [
+      "C-MAPSS FD001",
+      "C-MAPSS FD002",
+      "C-MAPSS FD003",
+      "C-MAPSS FD004"
+    ],
+    "architectures": [
+      "six cheap CPU probe models: ridge, kNN, random forest, histogram gradient boosting, MLP, small 1D CNN"
+    ],
+    "operating_point_target": "each probe's FD001 official RMSE <= 20 cycles (published range for simple models is roughly 12 to 20); verified in the pilot, any probe failing it is replaced before the confirmatory run and recorded as a deviation",
+    "arms": [
+      {
+        "name": "FD00x|a0_ref|rmse",
+        "isolates": "the practice under audit: cap 125, window 30, 14 sensors, last window scoring, RMSE ranking"
+      },
+      {
+        "name": "FD00x|a0_ref|score",
+        "isolates": "metric convention: PHM08 asymmetric score ranking under the same predictions"
+      },
+      {
+        "name": "FD00x|a1_nocap|*",
+        "isolates": "training target convention: uncapped RUL versus cap 125"
+      },
+      {
+        "name": "FD00x|a2_w15|*",
+        "isolates": "window length 15 versus 30"
+      },
+      {
+        "name": "FD00x|a3_w50|*",
+        "isolates": "window length 50 versus 30"
+      },
+      {
+        "name": "holdout_last / holdout_all (secondary)",
+        "isolates": "evaluation frame: official fixed test set versus engine disjoint holdouts of the training fleet, last window versus all window scoring"
+      }
+    ],
+    "exposure_matching": "within an arm every probe sees identical training engines, identical sensor set, identical min max normalisation fitted on training engines only, identical windows and identical seeds; conventions differ only in the single lever each arm isolates; predictions are shared between the RMSE and score conventions",
+    "method_components": [],
+    "ablations": [],
+    "comparisons": [],
+    "replication_note": "5 seeds for stochastic probes (rf, hgb, mlp, cnn); ridge and kNN are deterministic and their single fit is reused at every seed; bootstrap B=2000 with fixed RNG seed 0; PYTHONHASHSEED=0 in the container",
+    "operating_point_pilot": {
+      "FD001_official_rmse_seed0": {
+        "ridge": 17.17,
+        "knn": 18.61,
+        "rf": 17.23,
+        "hgb": 15.18,
+        "mlp": 14.98,
+        "cnn": 15.31
+      },
+      "all_probes_within_target": true
+    }
+  },
+  "decision": {
+    "rule": {
+      "comparison_basis": "absolute",
+      "references_uncertainty": true,
+      "alpha": 0.05,
+      "text": "For each arm (subset x protocol arm x metric), the engine level cluster bootstrap 95 percent interval of the flip rate is compared with the margin 0.05. SUPPORTED (rankings fragile) if at least one arm's interval lies entirely above 0.05; VALIDATED_NEGATIVE (rankings robust) if every arm's interval lies entirely below 0.05; otherwise INCONCLUSIVE for the straddling arms, reported as such. Secondary hypotheses H1 to H4 use their own registered interval rules and never override the primary."
+    }
+  },
+  "feasibility": {
+    "observation_cost": "measurement",
+    "compute_profile": "cpu-only",
+    "container_image": "hermes-pecl-cpu:run-20260902-192118-c56d8d",
+    "pilot_wall_seconds": 248,
+    "wall_clock_limit_min": 240,
+    "note": "engine bootstrap and leave one out need no refitting; confirmatory refits are 4 subsets x 4 arms x 6 probes x up to 5 seeds on the official split plus 20 holdout splits x (2 arms x 3 seeds + 1 all window) x 6 probes; no timing claim is made",
+    "pilot_note": "attempt3 pilot: 6 probes x 3 seeds on FD001 reference arm, 248 s wall in the container (2026-09-14T06:36Z to 06:40Z); calibration_pilot.py verdict PROCEED; the pilot design file hash recorded in pilot/pilot_report.json predates only this feasibility annotation"
+  }
+}
